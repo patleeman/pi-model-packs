@@ -1,0 +1,27 @@
+{
+  "name": "pi-model-packs",
+  "version": "0.1.0",
+  "description": "Model-specific harness packs (tools, prompts, samplers, and hooks) for the Pi coding agent",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "pi-package",
+    "pi-coding-agent",
+    "qwen",
+    "local-llm",
+    "agent-harness"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./packs": "./src/registry.ts",
+    "./types": "./src/types.ts"
+  },
+  "scripts": {
+    "test": "node --experimental-strip-types --test test/*.test.ts"
+  },
+  "pi": {
+    "extensions": [
+      "./src/index.ts"
+    ]
+  }
+}
