@@ -50,6 +50,24 @@ export function resolveSamplers(
 }
 
 /**
+ * Known Pi built-in tools plus the web tools registered by pi-model-packs itself.
+ * Any tool outside this set (e.g. BB bridge tools like `memex_search`, `pages_read`,
+ * `studio_tool_search`, or `mcp__*` / `server__tool`) is treated as a host/MCP tool
+ * so `allowBuiltins` never accidentally strips host-injected tools.
+ */
+export const KNOWN_BUILTIN_TOOLS: ReadonlySet<string> = new Set([
+  "read",
+  "edit",
+  "write",
+  "bash",
+  "grep",
+  "find",
+  "ls",
+  "web_search",
+  "web_fetch",
+]);
+
+/**
  * Filter active tool names according to a pack's ToolPolicy while preserving
  * MCP / host-injected tools (e.g. BB bridge tools) when preserveMcpTools !== false.
  */
@@ -63,9 +81,9 @@ export function applyToolPolicy(
   const denySet = policy.denyBuiltins ? new Set(policy.denyBuiltins) : undefined;
 
   return currentTools.filter((name) => {
-    const isExternal = name.includes("__") || name.startsWith("mcp_");
-    if (isExternal && preserveMcp) return true;
     if (denySet?.has(name)) return false;
+    const isKnownBuiltin = KNOWN_BUILTIN_TOOLS.has(name);
+    if (!isKnownBuiltin && preserveMcp) return true;
     if (allowSet) return allowSet.has(name);
     return true;
   });

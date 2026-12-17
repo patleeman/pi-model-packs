@@ -37,7 +37,7 @@ test("qwenPack returns mode-aware samplers for thinking vs off", () => {
   });
 });
 
-test("applyToolPolicy keeps lean built-ins and preserves MCP / BB-injected tools", () => {
+test("applyToolPolicy keeps lean built-ins and preserves MCP / plain-named BB-injected tools", () => {
   const all = [
     "read",
     "edit",
@@ -46,19 +46,28 @@ test("applyToolPolicy keeps lean built-ins and preserves MCP / BB-injected tools
     "grep",
     "find",
     "ls",
-    "extra_builtin_tool",
+    "web_search",
+    "web_fetch",
+    "memex_search",
+    "pages_read",
+    "studio_tool_search",
     "bb_bridge__memex_search",
     "mcp__web_search",
   ];
-  const filtered = applyToolPolicy(all, qwenPack.tools);
+  const filtered = applyToolPolicy(all, {
+    allowBuiltins: ["read", "edit", "write", "bash", "web_search", "web_fetch"],
+    preserveMcpTools: true,
+  });
   assert.deepEqual(filtered, [
     "read",
     "edit",
     "write",
     "bash",
-    "grep",
-    "find",
-    "ls",
+    "web_search",
+    "web_fetch",
+    "memex_search",
+    "pages_read",
+    "studio_tool_search",
     "bb_bridge__memex_search",
     "mcp__web_search",
   ]);

@@ -62,21 +62,34 @@ export default function piModelPacks(pi: PiExtensionAPI): void {
     return matchPack(model, BUILTIN_PACKS);
   }
 
+  function mergeBaselineTools(): string[] {
+    const current = pi.getActiveTools();
+    if (!baselineTools) {
+      baselineTools = [...current];
+      return baselineTools;
+    }
+    const seen = new Set(baselineTools);
+    for (const name of current) {
+      if (!seen.has(name)) {
+        baselineTools.push(name);
+        seen.add(name);
+      }
+    }
+    return baselineTools;
+  }
+
   function syncPack(model: ModelDescriptor | undefined, ctx?: PiExtensionContext, announce = false): void {
     const prevId = activePack?.id;
     const nextPack = resolveActivePack(model);
     activePack = nextPack;
 
-    // Snapshot original active tools once before we narrow them for any pack.
-    if (!baselineTools) {
-      baselineTools = pi.getActiveTools();
-    }
+    const allTools = mergeBaselineTools();
 
     if (nextPack?.tools) {
-      const filtered = applyToolPolicy(baselineTools, nextPack.tools);
+      const filtered = applyToolPolicy(allTools, nextPack.tools);
       pi.setActiveTools(filtered);
-    } else if (baselineTools) {
-      pi.setActiveTools(baselineTools);
+    } else {
+      pi.setActiveTools(allTools);
     }
 
     if (announce && prevId !== nextPack?.id && ctx?.hasUI && ctx.ui?.notify) {
@@ -96,7 +109,6 @@ export default function piModelPacks(pi: PiExtensionAPI): void {
     if (typeof pi.getThinkingLevel === "function") {
       thinkingLevel = pi.getThinkingLevel();
     }
-    baselineTools = pi.getActiveTools();
     syncPack(ctx.model, ctx, true);
   });
 
@@ -111,9 +123,7 @@ export default function piModelPacks(pi: PiExtensionAPI): void {
   });
 
   pi.on("before_agent_start", (event, ctx) => {
-    if (!activePack) {
-      syncPack(ctx.model, ctx, false);
-    }
+    syncPack(ctx.model, ctx, false);
     if (!activePack?.systemPromptAddendum) return;
 
     const current = typeof event?.systemPrompt === "string" ? event.systemPrompt : "";
