@@ -6,6 +6,7 @@ import {
   matchPack,
   resolveSamplers,
 } from "./registry.ts";
+import { webFetchToolDefinition, webSearchToolDefinition } from "./web-tools.ts";
 import type { ModelDescriptor, ModelPack, PackOverrideMode, ThinkingMode } from "./types.ts";
 
 /**
@@ -34,6 +35,7 @@ interface PiExtensionAPI {
       handler: (args: string, ctx: PiExtensionContext) => Promise<void> | void;
     },
   ): void;
+  registerTool(tool: any): void;
   getActiveTools(): string[];
   setActiveTools(toolNames: string[]): void;
   getThinkingLevel?: () => ThinkingMode;
@@ -50,6 +52,9 @@ export default function piModelPacks(pi: PiExtensionAPI): void {
     type: "string",
     default: "auto",
   });
+
+  pi.registerTool(webSearchToolDefinition);
+  pi.registerTool(webFetchToolDefinition);
 
   function resolveActivePack(model: ModelDescriptor | undefined): ModelPack | undefined {
     if (overrideMode === "off") return undefined;

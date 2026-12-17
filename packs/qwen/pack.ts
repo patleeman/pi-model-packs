@@ -59,7 +59,7 @@ export const qwenPack: ModelPack = {
   tools: {
     // Keep core built-ins lean (< 20 tools per Qwen guidance) while preserving
     // BB / MCP host-injected tools.
-    allowBuiltins: ["read", "edit", "write", "bash", "grep", "find", "ls"],
+    allowBuiltins: ["read", "edit", "write", "bash", "grep", "find", "ls", "web_search", "web_fetch"],
     preserveMcpTools: true,
   },
   samplers: getQwenSamplers,

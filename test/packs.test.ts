@@ -8,6 +8,7 @@ import {
   resolveSamplers,
 } from "../src/registry.ts";
 import { qwenPack } from "../packs/qwen/pack.ts";
+import { htmlToReadableText, parseDuckDuckGoHtml } from "../src/web-tools.ts";
 
 test("matchPack matches Qwen3.8, Qwen4, and provider-prefixed IDs", () => {
   assert.equal(matchPack({ id: "Qwen3.8-27B-MXFP4" })?.id, "qwen");
@@ -85,4 +86,29 @@ test("applySamplersToPayload patches OpenAI chat payloads and merges chat_templa
 test("BUILTIN_PACKS has unique ids", () => {
   const ids = BUILTIN_PACKS.map((p) => p.id);
   assert.equal(new Set(ids).size, ids.length);
+});
+
+test("htmlToReadableText strips scripts/styles and caps output", () => {
+  const html = `<html><head><style>body{color:red}</style><script>alert(1)</script></head>
+    <body><h1>Hello &amp; Welcome</h1><p>First line.</p><ul><li>Item one</li></ul></body></html>`;
+  const out = htmlToReadableText(html, 500);
+  assert.ok(out.includes("## Hello & Welcome"));
+  assert.ok(out.includes("First line."));
+  assert.ok(out.includes("- Item one"));
+  assert.ok(!out.includes("alert(1)"));
+  assert.ok(!out.includes("color:red"));
+});
+
+test("parseDuckDuckGoHtml extracts title, decoded uddg url, and snippet", () => {
+  const sample = `
+    <div class="result">
+      <a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fpi.dev%2Fdocs&rut=abc">Pi Docs</a>
+      <a class="result__snippet">Minimal coding agent docs &amp; guides.</a>
+    </div>
+  `;
+  const parsed = parseDuckDuckGoHtml(sample, 5);
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].title, "Pi Docs");
+  assert.equal(parsed[0].url, "https://pi.dev/docs");
+  assert.equal(parsed[0].snippet, "Minimal coding agent docs & guides.");
 });

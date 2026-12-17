@@ -10,7 +10,7 @@ export const gemma4Pack: ModelPack = {
 - Call tools directly with valid JSON arguments matching the declared schema.
 - Verify file contents with read/grep before editing; keep edits minimal and self-contained.`,
   tools: {
-    allowBuiltins: ["read", "edit", "write", "bash", "grep", "find", "ls"],
+    allowBuiltins: ["read", "edit", "write", "bash", "grep", "find", "ls", "web_search", "web_fetch"],
     preserveMcpTools: true,
   },
   samplers: {

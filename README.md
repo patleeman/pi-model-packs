@@ -21,6 +21,18 @@ Works identically in terminal `pi`, BB Studio (`Pi` provider), and headless auto
 | `qwen` | `*qwen4*`, `*qwen3.8*`, `*qwen3.6*`, `*qwen3-coder*`, `*qwen3*`, `*qwen2.5-coder*` | Mode-aware samplers (`temp=1.0, top_p=0.95, top_k=20` in thinking mode with `preserve_thinking: true`; `temp=0.7, top_p=0.80, presence_penalty=1.5` when thinking is `off`), prefix-cache-stable prompt rules that respect Qwen's native Jinja template, and a lean built-in tool surface (`< 20` tools) while preserving host/MCP tools. |
 | `gemma4` | `*gemma-4*`, `*gemma4*` | Lean built-in tool surface and clean sampling defaults (`temp=0.7, top_p=0.95, top_k=64`) for local Gemma 4 31B deployments. |
 
+## Built-in Web Tools (`web_search` & `web_fetch`)
+
+Stock `pi` doesn't ship with web search or URL fetching. `pi-model-packs` registers two lightweight, parallel-safe tools tailored for local model contexts:
+
+- **`web_search(query, limit?)`** — Returns compact titles, URLs, and snippets. Automatically selects the first configured backend:
+  1. `SEARXNG_URL` (self-hosted SearXNG JSON API)
+  2. `EXA_API_KEY`
+  3. `BRAVE_API_KEY`
+  4. `TAVILY_API_KEY`
+  5. DuckDuckGo HTML fallback
+- **`web_fetch(url, maxChars?)`** — Fetches HTTP/HTTPS pages and strips HTML/CSS/JS boilerplate into compact readable text (capped at 12K chars by default).
+
 ## Usage
 
 Once installed, packs activate automatically whenever you pick a matching model. You can also control them manually:
