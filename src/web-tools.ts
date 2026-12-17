@@ -1,3 +1,7 @@
+import { existsSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+
 export interface SearchResult {
   title: string;
   url: string;
@@ -208,25 +212,48 @@ async function searchDuckDuckGo(
   return parseDuckDuckGoHtml(html, limit);
 }
 
+function readFallbackEnvKey(key: string): string | undefined {
+  if (process.env[key]) return process.env[key];
+  const envPath = join(homedir(), ".config", "agent-keys", ".env");
+  if (!existsSync(envPath)) return undefined;
+  try {
+    const lines = readFileSync(envPath, "utf8").split(/\r?\n/);
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#")) continue;
+      const match = /^(?:export\s+)?([A-Z0-9_]+)\s*=\s*(.*)$/.exec(trimmed);
+      if (match && match[1] === key) {
+        return match[2].trim().replace(/^['"]|['"]$/g, "");
+      }
+    }
+  } catch {
+    // ignore unreadable env file
+  }
+  return undefined;
+}
+
 export async function runWebSearch(
   query: string,
   limit = 6,
   signal?: AbortSignal,
 ): Promise<{ provider: string; results: SearchResult[] }> {
   const capped = Math.max(1, Math.min(limit, 10));
-  const env = process.env;
 
-  if (env.SEARXNG_URL) {
-    return { provider: "searxng", results: await searchSearxng(query, capped, env.SEARXNG_URL, signal) };
+  const searxngUrl = readFallbackEnvKey("SEARXNG_URL");
+  if (searxngUrl) {
+    return { provider: "searxng", results: await searchSearxng(query, capped, searxngUrl, signal) };
   }
-  if (env.EXA_API_KEY) {
-    return { provider: "exa", results: await searchExa(query, capped, env.EXA_API_KEY, signal) };
+  const exaKey = readFallbackEnvKey("EXA_API_KEY");
+  if (exaKey) {
+    return { provider: "exa", results: await searchExa(query, capped, exaKey, signal) };
   }
-  if (env.BRAVE_API_KEY) {
-    return { provider: "brave", results: await searchBrave(query, capped, env.BRAVE_API_KEY, signal) };
+  const braveKey = readFallbackEnvKey("BRAVE_API_KEY");
+  if (braveKey) {
+    return { provider: "brave", results: await searchBrave(query, capped, braveKey, signal) };
   }
-  if (env.TAVILY_API_KEY) {
-    return { provider: "tavily", results: await searchTavily(query, capped, env.TAVILY_API_KEY, signal) };
+  const tavilyKey = readFallbackEnvKey("TAVILY_API_KEY");
+  if (tavilyKey) {
+    return { provider: "tavily", results: await searchTavily(query, capped, tavilyKey, signal) };
   }
   return { provider: "duckduckgo", results: await searchDuckDuckGo(query, capped, signal) };
 }
