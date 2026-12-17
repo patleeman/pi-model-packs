@@ -65,7 +65,7 @@ test("applyToolPolicy keeps lean built-ins and preserves MCP / BB-injected tools
 });
 
 test("applySamplersToPayload patches OpenAI chat payloads and merges chat_template_kwargs", () => {
-  const samplers = resolveSamplers(qwenPack, "medium");
+  const samplers = resolveSamplers(qwenPack, "high");
   const payload = {
     model: "Qwen3.8-27B",
     messages: [{ role: "user", content: "hi" }],
@@ -79,6 +79,8 @@ test("applySamplersToPayload patches OpenAI chat payloads and merges chat_templa
     enable_thinking: true,
     preserve_thinking: true,
   });
+  // Medium thinking skips forcing enable_thinking so routine edits stay fast.
+  assert.equal(resolveSamplers(qwenPack, "medium")?.extraBody, undefined);
   // Non-LLM payloads pass through untouched.
   assert.deepEqual(applySamplersToPayload({ ping: true }, samplers), { ping: true });
 });
