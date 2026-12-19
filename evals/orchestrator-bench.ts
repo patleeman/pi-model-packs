@@ -432,7 +432,7 @@ Do not mention any metrics not in the files.`,
   },
 ];
 
-function runSingle(model: string, usePack: boolean, task: BenchTask): RunMetrics {
+function runSingle(model: string, packName: string, task: BenchTask): RunMetrics {
   const dir = mkdtempSync(join(tmpdir(), `pi-orch-bench-${task.id}-`));
   try {
     task.setup(dir);
@@ -445,11 +445,13 @@ function runSingle(model: string, usePack: boolean, task: BenchTask): RunMetrics
       "--no-session",
       "--model",
       model,
+      "--thinking",
+      "medium",
       "--mode",
       "json",
     ];
-    if (usePack) {
-      args.push("-e", EXTENSION_ENTRY, "--pack", "qwen");
+    if (packName) {
+      args.push("-e", EXTENSION_ENTRY, "--pack", packName);
     }
     args.push("-p", task.prompt);
 
@@ -522,11 +524,11 @@ function main(): void {
   const results: Record<string, Record<string, RunMetrics>> = {};
   for (const m of models) {
     results[m] = {};
-    const usePack = m.toLowerCase().includes("qwen4");
-    console.log(`\n=== Orchestrator Stress Test: ${m} (pack=${usePack ? "qwen" : "none"}) ===`);
+    const packName = m.toLowerCase().includes("qwen4") ? "qwen" : (m.toLowerCase().includes("glimmer") || m.toLowerCase().includes("smart")) ? "glimmer" : "";
+    console.log(`\n=== Orchestrator Stress Test: ${m} (pack=${packName || "none"}) ===`);
     for (const task of TASKS) {
       process.stdout.write(`  - ${task.id.padEnd(23)} `);
-      const r = runSingle(m, usePack, task);
+      const r = runSingle(m, packName, task);
       results[m][task.id] = r;
       console.log(
         `${r.pass ? "PASS" : "FAIL"}  ${(r.durationMs / 1000).toFixed(1).padStart(5)}s  ${r.outTokPerSec.toFixed(1).padStart(5)} t/s  ${r.turns}t ${r.toolCalls}c/${r.toolErrors}e  out=${r.outputTokens}  (${r.detail})`,

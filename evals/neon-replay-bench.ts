@@ -181,7 +181,7 @@ Verify with \`pnpm vitest run src/shortcuts/shortcuts.test.tsx\`.`,
   },
 ];
 
-function runSingle(model: string, usePack: boolean, task: ReplayTask): RunMetrics {
+function runSingle(model: string, packName: string, task: ReplayTask): RunMetrics {
   const dir = mkdtempSync(join(tmpdir(), `neon-replay-${task.id}-`));
   try {
     // Fast local clone + checkout baseCommit (pre-fix)
@@ -204,8 +204,8 @@ function runSingle(model: string, usePack: boolean, task: ReplayTask): RunMetric
       "--mode",
       "json",
     ];
-    if (usePack) {
-      args.push("-e", EXTENSION_ENTRY, "--pack", "qwen");
+    if (packName) {
+      args.push("-e", EXTENSION_ENTRY, "--pack", packName);
     }
     args.push("-p", task.prompt);
 
@@ -281,12 +281,12 @@ function main(): void {
 
   for (const m of models) {
     results[m] = {};
-    const usePack = m.toLowerCase().includes("qwen4");
+    const packName = m.toLowerCase().includes("qwen4") ? "qwen" : (m.toLowerCase().includes("glimmer") || m.toLowerCase().includes("smart")) ? "glimmer" : "";
     const safeName = m.replace(/[^a-zA-Z0-9._-]+/g, "_");
-    console.log(`\n=== Neon-Replay Bench: ${m} (thinking=medium, pack=${usePack ? "qwen" : "none"}) ===`);
+    console.log(`\n=== Neon-Replay Bench: ${m} (thinking=medium, pack=${packName || "none"}) ===`);
     for (const task of TASKS) {
       process.stdout.write(`  - ${task.id.padEnd(23)} `);
-      const r = runSingle(m, usePack, task);
+      const r = runSingle(m, packName, task);
       results[m][task.id] = r;
       const status = r.pass ? "PASS   " : r.timedOut ? "TIMEOUT" : "FAIL   ";
       console.log(
