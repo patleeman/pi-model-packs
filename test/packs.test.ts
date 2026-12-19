@@ -8,6 +8,7 @@ import {
   resolveSamplers,
 } from "../src/registry.ts";
 import { qwenPack } from "../packs/qwen/pack.ts";
+import { glimmerPack } from "../packs/glimmer/pack.ts";
 import { htmlToReadableText, parseDuckDuckGoHtml } from "../src/web-tools.ts";
 
 test("matchPack matches Qwen3.8, Qwen4, and provider-prefixed IDs", () => {
@@ -97,6 +98,25 @@ test("applySamplersToPayload patches OpenAI chat payloads and merges chat_templa
 test("BUILTIN_PACKS has unique ids", () => {
   const ids = BUILTIN_PACKS.map((p) => p.id);
   assert.equal(new Set(ids).size, ids.length);
+});
+
+test("glimmerPack matches concrete and aliased Muse Glimmer models and maps reasoning_effort safely", () => {
+  assert.equal(matchPack({ id: "muse-glimmer-1.5", provider: "llmgw" })?.id, "glimmer");
+  assert.equal(
+    matchPack({ id: "smart", provider: "llmgw", name: "Smart (llmgw alias -> Muse Glimmer 1.5)" })?.id,
+    "glimmer",
+  );
+  const offSamplers = resolveSamplers(glimmerPack, "off");
+  assert.equal(offSamplers?.top_k, 64);
+  assert.equal(offSamplers?.temperature, 1.0);
+  assert.equal(offSamplers?.top_p, 0.95);
+  assert.equal(offSamplers?.extraBody?.reasoning_effort, "low");
+  assert.deepEqual(offSamplers?.extraBody?.chat_template_kwargs, { reasoning_effort: "low" });
+
+  const medSamplers = resolveSamplers(glimmerPack, "medium");
+  assert.equal(medSamplers?.extraBody?.reasoning_effort, "medium");
+  const xhighSamplers = resolveSamplers(glimmerPack, "xhigh");
+  assert.equal(xhighSamplers?.extraBody?.reasoning_effort, "xhigh");
 });
 
 test("htmlToReadableText strips scripts/styles and caps output", () => {

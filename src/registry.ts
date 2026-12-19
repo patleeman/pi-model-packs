@@ -1,8 +1,9 @@
 import { qwenPack } from "../packs/qwen/pack.ts";
 import { gemma4Pack } from "../packs/gemma4/pack.ts";
+import { glimmerPack } from "../packs/glimmer/pack.ts";
 import type { ModelDescriptor, ModelPack, SamplerConfig, ThinkingMode, ToolPolicy } from "./types.ts";
 
-export const BUILTIN_PACKS: readonly ModelPack[] = [qwenPack, gemma4Pack];
+export const BUILTIN_PACKS: readonly ModelPack[] = [qwenPack, gemma4Pack, glimmerPack];
 
 /** Convert a simple case-insensitive glob (* wildcard) into a RegExp. */
 export function globToRegex(pattern: string): RegExp {
